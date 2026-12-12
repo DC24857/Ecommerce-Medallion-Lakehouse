@@ -1,0 +1,762 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: ecommerce_dw
+    schema: bronze
+    tables:
+      - name: users
+        description: "Raw user data from source systems"
+        columns:
+          - name: user_id
+            description: "Unique user identifier"
+            tests:
+              - not_null
+              - unique
+          - name: email
+            description: "User email address"
+            tests:
+              - not_null
+          - name: created_at
+            description: "User registration timestamp"
+            tests:
+              - not_null
+
+      - name: products
+        description: "Raw product catalog data"
+        columns:
+          - name: product_id
+            description: "Unique product identifier"
+            tests:
+              - not_null
+              - unique
+          - name: sku
+            description: "Stock keeping unit"
+            tests:
+              - not_null
+              - unique
+          - name: price
+            description: "Current product price"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+                  max_value: 10000
+
+      - name: orders
+        description: "Raw order transaction data"
+        columns:
+          - name: order_id
+            description: "Unique order identifier"
+            tests:
+              - not_null
+              - unique
+          - name: user_id
+            description: "Reference to user"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('bronze', 'users')
+                  field: user_id
+          - name: order_date
+            description: "Order placement timestamp"
+            tests:
+              - not_null
+          - name: total
+            description: "Order total amount"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+
+      - name: order_items
+        description: "Raw order line items"
+        columns:
+          - name: order_item_id
+            description: "Unique order item identifier"
+            tests:
+              - not_null
+              - unique
+          - name: order_id
+            description: "Reference to order"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('bronze', 'orders')
+                  field: order_id
+          - name: product_id
+            description: "Reference to product"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('bronze', 'products')
+                  field: product_id
+          - name: quantity
+            description: "Quantity ordered"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 1
+          - name: line_total
+            description: "Line item total"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+
+      - name: inventory
+        description: "Raw inventory levels by warehouse"
+        columns:
+          - name: inventory_id
+            description: "Unique inventory record identifier"
+            tests:
+              - not_null
+              - unique
+          - name: product_id
+            description: "Reference to product"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('bronze', 'products')
+                  field: product_id
+          - name: warehouse_id
+            description: "Warehouse identifier"
+            tests:
+              - not_null
+          - name: quantity_on_hand
+            description: "Total quantity in warehouse"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+          - name: quantity_available
+            description: "Quantity available for sale"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+
+models:
+  # ============================================
+  # STAGING MODELS (Silver Layer)
+  # ============================================
+  - name: stg_users
+    description: "Cleaned and deduplicated user data"
+    columns:
+      - name: user_id
+        description: "Unique user identifier"
+        tests:
+          - not_null
+          - unique
+      - name: email
+        description: "Normalized email address"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex_pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+      - name: first_name
+        tests:
+          - not_null
+      - name: last_name
+        tests:
+          - not_null
+      - name: date_of_birth
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: '1920-01-01'
+              max_value: '{{ (modules.datetime.date.today() - modules.datetime.timedelta(days=365*18)).isoformat() }}'
+      - name: gender
+        tests:
+          - accepted_values:
+              values: ['M', 'F', 'O', 'N']
+      - name: loyalty_tier
+        tests:
+          - accepted_values:
+              values: ['bronze', 'silver', 'gold', 'platinum']
+      - name: is_active
+        tests:
+          - not_null
+      - name: created_at
+        tests:
+          - not_null
+      - name: cohort_month
+        tests:
+          - not_null
+
+  - name: stg_products
+    description: "Cleaned and deduplicated product catalog"
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+          - unique
+      - name: sku
+        tests:
+          - not_null
+          - unique
+      - name: product_name
+        tests:
+          - not_null
+      - name: category
+        tests:
+          - not_null
+      - name: price
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: cost
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: margin_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -100
+              max_value: 100
+      - name: is_active
+        tests:
+          - not_null
+      - name: price_tier
+        tests:
+          - accepted_values:
+              values: ['Budget', 'Mid-Range', 'Premium', 'Luxury']
+
+  - name: stg_orders
+    description: "Cleaned and deduplicated order data"
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - unique
+      - name: user_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_users')
+              field: user_id
+      - name: order_date
+        tests:
+          - not_null
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned']
+      - name: payment_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['pending', 'completed', 'failed', 'refunded']
+      - name: payment_method
+        tests:
+          - not_null
+      - name: subtotal
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: total
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: currency
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['USD']
+      - name: is_fulfilled
+        tests:
+          - not_null
+      - name: order_size_tier
+        tests:
+          - accepted_values:
+              values: ['Small', 'Medium', 'Large', 'Enterprise']
+
+  - name: stg_order_items
+    description: "Cleaned and deduplicated order line items"
+    columns:
+      - name: order_item_id
+        tests:
+          - not_null
+          - unique
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: quantity
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: unit_price
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: discount
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: line_total
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: discount_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+  - name: stg_inventory
+    description: "Cleaned and deduplicated inventory data"
+    columns:
+      - name: inventory_id
+        tests:
+          - not_null
+          - unique
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: warehouse_id
+        tests:
+          - not_null
+      - name: quantity_on_hand
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: quantity_available
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: quantity_reserved
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: reorder_point
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: inventory_status
+        tests:
+          - accepted_values:
+              values: ['in_stock', 'low_stock', 'out_of_stock', 'discontinued']
+      - name: stock_health
+        tests:
+          - accepted_values:
+              values: ['Out of Stock', 'Reorder Needed', 'Low Stock', 'Healthy']
+
+  # ============================================
+  # INTERMEDIATE MODELS (Silver Layer)
+  # ============================================
+  - name: int_order_items_enriched
+    description: "Order items enriched with order and product context"
+    columns:
+      - name: order_item_id
+        tests:
+          - not_null
+          - unique
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: user_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_users')
+              field: user_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: gross_profit
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -100000
+      - name: gross_margin_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -100
+              max_value: 100
+
+  - name: int_user_order_summary
+    description: "Aggregated user order metrics"
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('stg_users')
+              field: user_id
+      - name: total_orders
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: lifetime_value
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: customer_frequency_segment
+        tests:
+          - accepted_values:
+              values: ['One-time', 'Occasional', 'Regular', 'Loyal']
+      - name: customer_value_segment
+        tests:
+          - accepted_values:
+              values: ['Low Value', 'Medium Value', 'High Value', 'VIP']
+      - name: customer_status
+        tests:
+          - accepted_values:
+              values: ['Active', 'At Risk', 'Churning', 'Churned']
+
+  # ============================================
+  # DIMENSION MODELS (Gold Layer)
+  # ============================================
+  - name: dim_users
+    description: "User dimension with behavioral metrics"
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+          - unique
+      - name: email
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex_pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+      - name: loyalty_tier
+        tests:
+          - accepted_values:
+              values: ['bronze', 'silver', 'gold', 'platinum']
+      - name: customer_frequency_segment
+        tests:
+          - accepted_values:
+              values: ['One-time', 'Occasional', 'Regular', 'Loyal']
+      - name: customer_value_segment
+        tests:
+          - accepted_values:
+              values: ['Low Value', 'Medium Value', 'High Value', 'VIP']
+      - name: customer_status
+        tests:
+          - accepted_values:
+              values: ['Active', 'At Risk', 'Churning', 'Churned']
+      - name: total_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: lifetime_value
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: dim_products
+    description: "Product dimension with sales and inventory metrics"
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+          - unique
+      - name: sku
+        tests:
+          - not_null
+          - unique
+      - name: product_name
+        tests:
+          - not_null
+      - name: category
+        tests:
+          - not_null
+      - name: current_price
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: current_cost
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: margin_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -100
+              max_value: 100
+      - name: price_tier
+        tests:
+          - accepted_values:
+              values: ['Budget', 'Mid-Range', 'Premium', 'Luxury']
+      - name: total_revenue
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: total_quantity_sold
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: dim_date
+    description: "Date dimension for time-series analysis"
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - unique
+      - name: date_actual
+        tests:
+          - not_null
+          - unique
+      - name: year_actual
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 2022
+              max_value: 2030
+      - name: quarter_actual
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 4
+      - name: month_actual
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 12
+      - name: day_of_week
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+      - name: is_weekend
+        tests:
+          - not_null
+
+  - name: dim_warehouse
+    description: "Warehouse dimension with inventory health metrics"
+    columns:
+      - name: warehouse_id
+        tests:
+          - not_null
+          - unique
+      - name: warehouse_name
+        tests:
+          - not_null
+      - name: region
+        tests:
+          - not_null
+      - name: country
+        tests:
+          - not_null
+      - name: product_count
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: availability_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+      - name: stockout_rate_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+  # ============================================
+  # FACT MODELS (Gold Layer)
+  # ============================================
+  - name: fact_orders
+    description: "Order fact table for order-level analytics"
+    columns:
+      - name: order_key
+        tests:
+          - not_null
+          - unique
+      - name: user_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: order_date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: order_id
+        tests:
+          - not_null
+          - unique
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned']
+      - name: payment_status
+        tests:
+          - accepted_values:
+              values: ['pending', 'completed', 'failed', 'refunded']
+      - name: order_total
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: subtotal
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: tax
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: shipping
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: is_fulfilled
+        tests:
+          - not_null
+      - name: is_returned
+        tests:
+          - not_null
+
+  - name: fact_order_items
+    description: "Order item fact table for granular sales analytics"
+    columns:
+      - name: order_item_key
+        tests:
+          - not_null
+          - unique
+      - name: order_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('fact_orders')
+              field: order_key
+      - name: user_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: order_date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: quantity
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: unit_price
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: revenue
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: total_cost
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: gross_profit
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -100000
+      - name: gross_margin_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -100
+              max_value: 100
+      - name: category
+        tests:
+          - not_null
+
+  - name: fact_inventory_daily
+    description: "Daily inventory snapshot fact table"
+    columns:
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_warehouse')
+              field: warehouse_id
+      - name: snapshot_date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: quantity_on_hand
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: quantity_available
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: quantity_reserved
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: is_stockout
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+      - name: is_below_reorder
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+      - name: units_to_reorder
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0

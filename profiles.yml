@@ -1,0 +1,16 @@
+ecommerce_dw:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: postgres
+      user: airflow
+      password: airflow
+      port: 5432
+      dbname: ecommerce_dw
+      schema: silver
+      threads: 4
+      keepalives_idle: 60
+      connect_timeout: 30
+      retries: 3
+      search_path: bronze,silver,gold,public

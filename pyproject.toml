@@ -1,0 +1,121 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecommerce-medallion-lakehouse"
+version = "1.0.0"
+description = "E-commerce Medallion Lakehouse with Bronze/Silver/Gold layers"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "faker>=24.0.0",
+    "pandas>=2.2.0",
+    "pyarrow>=15.0.0",
+    "numpy>=1.26.0",
+    "psycopg2-binary>=2.9.9",
+    "sqlalchemy>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.1",
+    "tqdm>=4.66.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.4.0",
+    "pre-commit>=3.6.0",
+    "sqlfluff>=3.0.0",
+    "dbt-core==1.8.0",
+    "dbt-postgres==1.8.0",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+indent-width = 4
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "T20", # flake8-print
+    "ARG", # flake8-unused-arguments
+    "ERA", # eradicate
+    "PL",  # pylint
+    "TRY", # tryceratops
+]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+    "B008",  # function calls in default argument
+    "C408",  # unnecessary comprehension
+    "SIM102", # nested if statements
+    "SIM103", # return boolean in if
+]
+per-file-ignores = {
+    "scripts/generate_bronze_data.py": ["S101", "S106"],  # assert, hardcoded password (demo)
+}
+exclude = [
+    ".git",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "dbt/target",
+    "dbt/dbt_packages",
+    "airflow/logs",
+    "data",
+    "*.parquet",
+    "*.jsonl",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["scripts", "dbt"]
+known-third-party = [
+    "faker", "pandas", "pyarrow", "numpy",
+    "psycopg2", "sqlalchemy", "dotenv", "yaml", "tqdm",
+    "airflow", "dbt", "pytest"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --strict-markers --tb=short"
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "slow: Slow tests",
+]
+
+[tool.coverage.run]
+source = ["scripts", "dbt/macros"]
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*",
+    "*/.venv/*",
+]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+precision = 2
+show_missing = true
