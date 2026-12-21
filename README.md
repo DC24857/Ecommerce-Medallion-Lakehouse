@@ -7,7 +7,7 @@ Plataforma de datos con arquitectura Medallion (Bronze → Silver → Gold) para
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Airflow](https://img.shields.io/badge/Airflow-017CEB?style=flat&logo=apacheairflow&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-FF694B?style=flat&logo=dbt&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat&logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[![Part of DC's portfolio](https://img.shields.io/badge/Portfolio-DC24857-181717?style=flat&logo=github)](https://github.com/DC24857)
+[![Portfolio](https://img.shields.io/badge/Portfolio-dc24857.github.io-16A34A?style=flat)](https://dc24857.github.io/)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/david-c-273b7458/)
 
 </div>
@@ -488,6 +488,6 @@ MIT License - see LICENSE file for details.
 
 <div align="center">
 
-<sub>Parte de mi portafolio · [Ver más proyectos](https://github.com/DC24857) · [LinkedIn](https://www.linkedin.com/in/david-c-273b7458/)</sub>
+<sub>Parte de mi portafolio · [Ver portafolio](https://dc24857.github.io/) · [LinkedIn](https://www.linkedin.com/in/david-c-273b7458/)</sub>
 
 </div>
