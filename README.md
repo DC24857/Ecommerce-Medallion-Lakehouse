@@ -1,4 +1,18 @@
-# E-commerce Medallion Lakehouse
+<div align="center">
+
+# 🏗️ E-commerce Medallion Lakehouse
+
+Plataforma de datos con arquitectura Medallion (Bronze → Silver → Gold) para analítica de e-commerce.
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Airflow](https://img.shields.io/badge/Airflow-017CEB?style=flat&logo=apacheairflow&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-FF694B?style=flat&logo=dbt&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat&logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+[![Part of DC's portfolio](https://img.shields.io/badge/Portfolio-DC24857-181717?style=flat&logo=github)](https://github.com/DC24857)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/david-c-273b7458/)
+
+</div>
+
+---
 
 A modern data platform implementing the **Medallion Architecture** (Bronze → Silver → Gold) for e-commerce analytics, built with PostgreSQL, Apache Airflow, and dbt.
 
@@ -470,3 +484,10 @@ MIT License - see LICENSE file for details.
 - [dbt](https://www.getdbt.com/) for transformation framework
 - [Apache Airflow](https://airflow.apache.org/) for orchestration
 - [Faker](https://faker.readthedocs.io/) for synthetic data generation
+---
+
+<div align="center">
+
+<sub>Parte de mi portafolio · [Ver más proyectos](https://github.com/DC24857) · [LinkedIn](https://www.linkedin.com/in/david-c-273b7458/)</sub>
+
+</div>
