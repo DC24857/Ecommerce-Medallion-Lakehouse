@@ -53,10 +53,11 @@ enriched as (
         round(oi.line_total - (p.product_cost * oi.quantity), 2) as gross_profit,
         round((oi.line_total - (p.product_cost * oi.quantity)) / nullif(oi.line_total, 0) * 100, 2) as gross_margin_pct
     from order_items oi
-    inner join orders o on oi.order_id = o.order_id
-    left join products p on oi.product_id = p.product_id
-    where o.order_status not in ('cancelled', 'returned')
-      and o.payment_status = 'completed'
+        inner join orders o on oi.order_id = o.order_id
+        left join products p on oi.product_id = p.product_id
+    where
+        o.order_status not in ('cancelled', 'returned')
+        and o.payment_status = 'completed'
 )
 
 select * from enriched

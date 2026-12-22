@@ -20,9 +20,9 @@ cleaned as (
 
         -- Quantities and pricing
         quantity::int as quantity,
-        unit_price::numeric(12,2) as unit_price,
-        discount::numeric(12,2) as discount,
-        line_total::numeric(12,2) as line_total,
+        unit_price::numeric(12, 2) as unit_price,
+        discount::numeric(12, 2) as discount,
+        line_total::numeric(12, 2) as line_total,
 
         -- Derived fields
         round(discount / nullif(unit_price, 0) * 100, 2) as discount_pct,

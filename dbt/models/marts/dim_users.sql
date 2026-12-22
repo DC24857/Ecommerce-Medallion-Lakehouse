@@ -69,7 +69,7 @@ final as (
         u.dbt_loaded_at,
         current_timestamp as dbt_updated_at
     from users u
-    left join user_summary us on u.user_id = us.user_id
+        left join user_summary us on u.user_id = us.user_id
 )
 
 select * from final

@@ -177,12 +177,12 @@ ecommerce-medallion-lakehouse/
 
 ### 🥉 Bronze Layer (Raw)
 - **Purpose**: Immutable raw data landing zone
-- **Format**: Parquet (partitioned) + JSON Lines
+- **Format**: Parquet + JSON Lines
 - **Characteristics**:
   - Schema-on-read
   - No transformations applied
   - Preserves original data fidelity
-  - Partitioned by date for efficient querying
+  - Compact single-file Parquet per table for portable loads
 - **Tables**: `users`, `products`, `orders`, `order_items`, `inventory`
 
 ### 🥈 Silver Layer (Cleaned)

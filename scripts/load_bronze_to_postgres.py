@@ -48,9 +48,7 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
             continue
         sample = df[col].dropna().head(20)
         if sample.map(lambda v: isinstance(v, dict)).any():
-            df[col] = df[col].map(
-                lambda v: json.dumps(v) if isinstance(v, dict) else v
-            )
+            df[col] = df[col].map(lambda v: json.dumps(v) if isinstance(v, dict) else v)
     return df
 
 

@@ -102,8 +102,8 @@ final as (
         p.dbt_loaded_at,
         current_timestamp as dbt_updated_at
     from products p
-    left join order_aggregates oa on p.product_id = oa.product_id
-    left join inventory_aggregates ia on p.product_id = ia.product_id
+        left join order_aggregates oa on p.product_id = oa.product_id
+        left join inventory_aggregates ia on p.product_id = ia.product_id
 )
 
 select * from final

@@ -7,8 +7,9 @@
 
 with orders as (
     select * from {{ ref('stg_orders') }}
-    where order_status not in ('cancelled', 'returned')
-      and payment_status = 'completed'
+    where
+        order_status not in ('cancelled', 'returned')
+        and payment_status = 'completed'
 ),
 
 user_orders as (

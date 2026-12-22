@@ -20,15 +20,24 @@ with inventory as (
 ),
 
 products as (
-    select product_id, product_id as product_key from {{ ref('dim_products') }}
+    select
+        product_id,
+        product_id as product_key
+    from {{ ref('dim_products') }}
 ),
 
 warehouses as (
-    select warehouse_id, warehouse_id as warehouse_key from {{ ref('dim_warehouse') }}
+    select
+        warehouse_id,
+        warehouse_id as warehouse_key
+    from {{ ref('dim_warehouse') }}
 ),
 
 date_dim as (
-    select date_key, date_actual from {{ ref('dim_date') }}
+    select
+        date_key,
+        date_actual
+    from {{ ref('dim_date') }}
 ),
 
 -- Create daily snapshots from inventory records
@@ -90,9 +99,9 @@ final as (
         current_timestamp as dbt_loaded_at,
         current_timestamp as dbt_updated_at
     from snapshots s
-    inner join products p on s.product_id = p.product_id
-    inner join warehouses w on s.warehouse_id = w.warehouse_id
-    inner join date_dim dd on s.snapshot_date = dd.date_actual
+        inner join products p on s.product_id = p.product_id
+        inner join warehouses w on s.warehouse_id = w.warehouse_id
+        inner join date_dim dd on s.snapshot_date = dd.date_actual
 )
 
 select * from final

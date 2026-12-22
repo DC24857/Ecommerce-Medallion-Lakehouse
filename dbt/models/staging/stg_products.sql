@@ -25,19 +25,19 @@ cleaned as (
         trim(brand) as brand,
 
         -- Pricing
-        price::numeric(12,2) as price,
-        cost::numeric(12,2) as cost,
+        price::numeric(12, 2) as price,
+        cost::numeric(12, 2) as cost,
         round((price - cost) / nullif(price, 0) * 100, 2) as margin_pct,
 
         -- Physical attributes
-        weight_kg::numeric(8,3) as weight_kg,
-        dimensions_cm->>'length' as length_cm,
-        dimensions_cm->>'width' as width_cm,
-        dimensions_cm->>'height' as height_cm,
+        weight_kg::numeric(8, 3) as weight_kg,
+        dimensions_cm ->> 'length' as length_cm,
+        dimensions_cm ->> 'width' as width_cm,
+        dimensions_cm ->> 'height' as height_cm,
         round(
-            (dimensions_cm->>'length')::numeric *
-            (dimensions_cm->>'width')::numeric *
-            (dimensions_cm->>'height')::numeric / 1000000, 3
+            (dimensions_cm ->> 'length')::numeric *
+            (dimensions_cm ->> 'width')::numeric *
+            (dimensions_cm ->> 'height')::numeric / 1000000, 3
         ) as volume_m3,
 
         -- Variants

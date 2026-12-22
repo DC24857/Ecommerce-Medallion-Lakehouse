@@ -4,17 +4,18 @@ Project initialization script for E-commerce Medallion Lakehouse
 Sets up the development environment and validates the setup
 """
 
-import os
-import sys
-import subprocess
+import json
 import shutil
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 
 def run_command(cmd: list, cwd: Path = None, capture: bool = False) -> subprocess.CompletedProcess:
     """Run a shell command"""
     print(f"$ {' '.join(cmd)}")
-    result = subprocess.run(cmd, cwd=cwd, capture_output=capture, text=True)
+    result = subprocess.run(cmd, cwd=cwd, capture_output=capture, text=True, check=False)
     if result.returncode != 0:
         print(f"❌ Command failed: {result.stderr}")
     return result
@@ -103,22 +104,23 @@ def start_services():
 
 def wait_for_services():
     """Wait for services to be healthy"""
-    import time
     print("⏳ Waiting for services to be healthy...")
     for i in range(30):
         result = run_command(["docker", "compose", "ps", "--format", "json"], capture=True)
         if result.returncode == 0:
-            import json
             try:
                 services = [json.loads(line) for line in result.stdout.strip().split("\n") if line]
-                all_healthy = all(s.get("Health", "").startswith("healthy") or s.get("State") == "running" for s in services)
+                all_healthy = all(
+                    s.get("Health", "").startswith("healthy") or s.get("State") == "running"
+                    for s in services
+                )
                 if all_healthy and len(services) >= 3:
                     print("✅ All services healthy")
                     return True
             except Exception:
                 pass
         time.sleep(2)
-        print(f"  Waiting... ({i+1}/30)")
+        print(f"  Waiting... ({i + 1}/30)")
     print("⚠️  Services may not be fully ready yet")
     return False
 
@@ -126,10 +128,17 @@ def wait_for_services():
 def generate_sample_data():
     """Generate sample Bronze data"""
     print("📊 Generating sample Bronze data...")
-    result = run_command([
-        "docker", "compose", "exec", "-T", "airflow-webserver",
-        "python", "/opt/airflow/scripts/generate_bronze_data.py"
-    ])
+    result = run_command(
+        [
+            "docker",
+            "compose",
+            "exec",
+            "-T",
+            "airflow-webserver",
+            "python",
+            "/opt/airflow/scripts/generate_bronze_data.py",
+        ]
+    )
     if result.returncode == 0:
         print("✅ Sample data generated")
         return True

@@ -97,7 +97,9 @@ class TestParquetOutput:
 
         pf = pq.ParquetFile(str(output_path))
         assert pf.metadata.num_rows == 100
-        assert pf.metadata.num_columns == len(sample_users[0])
+        # Compare top-level field names: parquet's num_columns counts struct
+        # child fields as separate leaves, so it doesn't mirror dict keys.
+        assert set(pf.schema_arrow.names) == set(sample_users[0].keys())
 
         # Read back and verify
         df = pd.read_parquet(str(output_path))

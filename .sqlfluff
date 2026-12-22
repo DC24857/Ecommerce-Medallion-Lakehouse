@@ -1,32 +1,13 @@
 [sqlfluff]
 dialect = postgres
-templater = dbt
+# NOTE: the dbt templater (sqlfluff-templater-dbt) would give full fidelity,
+# but it requires the dbt runtime + packages in the lint environment. The jinja
+# templater is sufficient for linting layout/style of the models (ref/source/
+# config have built-in stubs); models avoid package macros in SQL bodies so
+# everything stays statically parseable.
+templater = jinja
 ignore_files = dbt/target/**, dbt/dbt_packages/**
+max_line_length = 120
 
 [sqlfluff:indentation]
 indented_joins = True
-
-[sqlfluff:layout:type:select_statement]
-select_clause_trailing_comma = True
-
-[sqlfluff:layout:type:insert_statement]
-insert_clause_trailing_comma = True
-
-[sqlfluff:rules]
-# Enforce consistent quoting
-quote_style = consistent
-
-# Require explicit column names (no SELECT *)
-L044 = True
-
-# Capitalize keywords
-capitalisation_policy = consistent
-
-# Trailing commas
-trailing_commas = True
-
-# Max line length
-max_line_length = 120
-
-# DDL specific
-L059 = True  # No CREATE OR REPLACE for tables

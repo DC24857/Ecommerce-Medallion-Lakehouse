@@ -21,11 +21,17 @@ with orders as (
 ),
 
 users as (
-    select user_id, user_id as user_key from {{ ref('dim_users') }}
+    select
+        user_id,
+        user_id as user_key
+    from {{ ref('dim_users') }}
 ),
 
 date_dim as (
-    select date_key, date_actual from {{ ref('dim_date') }}
+    select
+        date_key,
+        date_actual
+    from {{ ref('dim_date') }}
 ),
 
 final as (
@@ -80,8 +86,8 @@ final as (
         o.dbt_loaded_at,
         current_timestamp as dbt_updated_at
     from orders o
-    inner join users u on o.user_id = u.user_id
-    inner join date_dim d on o.order_date_day = d.date_actual
+        inner join users u on o.user_id = u.user_id
+        inner join date_dim d on o.order_date_day = d.date_actual
 )
 
 select * from final

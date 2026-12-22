@@ -36,24 +36,24 @@ cleaned as (
         lower(payment_method) as payment_method,
 
         -- Financials
-        subtotal::numeric(12,2) as subtotal,
-        tax::numeric(12,2) as tax,
-        shipping::numeric(12,2) as shipping,
-        total::numeric(12,2) as total,
+        subtotal::numeric(12, 2) as subtotal,
+        tax::numeric(12, 2) as tax,
+        shipping::numeric(12, 2) as shipping,
+        total::numeric(12, 2) as total,
         upper(currency) as currency,
 
         -- Addresses (flattened)
-        shipping_address->>'street' as ship_street,
-        shipping_address->>'city' as ship_city,
-        shipping_address->>'state' as ship_state,
-        shipping_address->>'zip_code' as ship_zip_code,
-        shipping_address->>'country' as ship_country,
+        shipping_address ->> 'street' as ship_street,
+        shipping_address ->> 'city' as ship_city,
+        shipping_address ->> 'state' as ship_state,
+        shipping_address ->> 'zip_code' as ship_zip_code,
+        shipping_address ->> 'country' as ship_country,
 
-        billing_address->>'street' as bill_street,
-        billing_address->>'city' as bill_city,
-        billing_address->>'state' as bill_state,
-        billing_address->>'zip_code' as bill_zip_code,
-        billing_address->>'country' as bill_country,
+        billing_address ->> 'street' as bill_street,
+        billing_address ->> 'city' as bill_city,
+        billing_address ->> 'state' as bill_state,
+        billing_address ->> 'zip_code' as bill_zip_code,
+        billing_address ->> 'country' as bill_country,
 
         -- Notes
         notes,

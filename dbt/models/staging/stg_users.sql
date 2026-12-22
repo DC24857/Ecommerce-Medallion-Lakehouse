@@ -31,11 +31,11 @@ cleaned as (
         end as gender,
 
         -- Address (flattened from JSON)
-        address->>'street' as street,
-        address->>'city' as city,
-        address->>'state' as state,
-        address->>'zip_code' as zip_code,
-        address->>'country' as country,
+        address ->> 'street' as street,
+        address ->> 'city' as city,
+        address ->> 'state' as state,
+        address ->> 'zip_code' as zip_code,
+        address ->> 'country' as country,
 
         -- Timestamps
         created_at::timestamp as created_at,

@@ -6,12 +6,15 @@
     )
 }}
 
+-- Inline date spine (equivalent to dbt_utils.date_spine with datepart="day"):
+-- kept inline so the model is plain SQL that static linters can parse without
+-- the dbt templater.
 with date_spine as (
-    {{ dbt_utils.date_spine(
-        datepart="day",
-        start_date="cast('2022-01-01' as date)",
-        end_date="cast('2026-12-31' as date)"
-    ) }}
+    select generate_series(
+        date '2022-01-01',
+        date '2026-12-31',
+        interval '1 day'
+    )::date as date_day
 ),
 
 final as (
@@ -56,9 +59,9 @@ final as (
             else extract(month from date_day) + 11
         end as fiscal_month,
         case
-            when extract(month from date_day) in (2,3,4) then 'Q1'
-            when extract(month from date_day) in (5,6,7) then 'Q2'
-            when extract(month from date_day) in (8,9,10) then 'Q3'
+            when extract(month from date_day) in (2, 3, 4) then 'Q1'
+            when extract(month from date_day) in (5, 6, 7) then 'Q2'
+            when extract(month from date_day) in (8, 9, 10) then 'Q3'
             else 'Q4'
         end as fiscal_quarter,
 
@@ -67,7 +70,13 @@ final as (
             when (extract(month from date_day) = 1 and extract(day from date_day) = 1) then 'New Year Day'
             when (extract(month from date_day) = 7 and extract(day from date_day) = 4) then 'Independence Day'
             when (extract(month from date_day) = 12 and extract(day from date_day) = 25) then 'Christmas Day'
-            when (extract(month from date_day) = 11 and extract(day from date_day) between 22 and 28 and extract(dow from date_day) = 4) then 'Thanksgiving'
+            when
+                (
+                    extract(month from date_day) = 11
+                    and extract(day from date_day) between 22 and 28
+                    and extract(dow from date_day) = 4
+                )
+                then 'Thanksgiving'
             else null
         end as holiday_name,
 

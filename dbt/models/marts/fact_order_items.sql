@@ -20,15 +20,24 @@ with order_items as (
 ),
 
 users as (
-    select user_id, user_id as user_key from {{ ref('dim_users') }}
+    select
+        user_id,
+        user_id as user_key
+    from {{ ref('dim_users') }}
 ),
 
 products as (
-    select product_id, product_id as product_key from {{ ref('dim_products') }}
+    select
+        product_id,
+        product_id as product_key
+    from {{ ref('dim_products') }}
 ),
 
 date_dim as (
-    select date_key, date_actual from {{ ref('dim_date') }}
+    select
+        date_key,
+        date_actual
+    from {{ ref('dim_date') }}
 ),
 
 final as (
@@ -67,9 +76,9 @@ final as (
         oi.dbt_loaded_at,
         current_timestamp as dbt_updated_at
     from order_items oi
-    inner join users u on oi.user_id = u.user_id
-    inner join products p on oi.product_id = p.product_id
-    inner join date_dim d on oi.order_date::date = d.date_actual
+        inner join users u on oi.user_id = u.user_id
+        inner join products p on oi.product_id = p.product_id
+        inner join date_dim d on oi.order_date::date = d.date_actual
 )
 
 select * from final
