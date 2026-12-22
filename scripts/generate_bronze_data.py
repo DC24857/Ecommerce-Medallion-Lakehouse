@@ -21,16 +21,11 @@ Faker.seed(42)
 random.seed(42)
 
 # Configuration
-OUTPUT_DIR = "/opt/airflow/data/bronze"
+OUTPUT_DIR = os.getenv("BRONZE_OUTPUT_DIR", "/opt/airflow/data/bronze")
 NUM_USERS = 1000
 NUM_PRODUCTS = 500
 NUM_ORDERS = 5000
 NUM_INVENTORY_RECORDS = 2000
-
-# Ensure output directories exist
-os.makedirs(os.path.join(OUTPUT_DIR, "users"), exist_ok=True)
-os.makedirs(os.path.join(OUTPUT_DIR, "orders"), exist_ok=True)
-os.makedirs(os.path.join(OUTPUT_DIR, "inventory"), exist_ok=True)
 
 
 def generate_users(n: int) -> List[Dict[str, Any]]:
@@ -226,6 +221,11 @@ def save_to_json(data: List[Dict], filepath: str):
 def main():
     print("Starting Bronze Layer Data Generation...")
     print(f"Output directory: {OUTPUT_DIR}")
+
+    # Ensure output directories exist. Created here (not at import time) so
+    # the module can be imported in tests/CI without filesystem write access.
+    for subdir in ("users", "products", "orders", "inventory"):
+        os.makedirs(os.path.join(OUTPUT_DIR, subdir), exist_ok=True)
 
     # Generate data
     print(f"\nGenerating {NUM_USERS} users...")

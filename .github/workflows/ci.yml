@@ -101,41 +101,61 @@ jobs:
         working-directory: ./dbt
         run: dbt deps
 
+      - name: Install Python deps for data generation
+        run: pip install pandas pyarrow psycopg2-binary sqlalchemy
+
+      - name: Initialize database schemas
+        run: psql -h localhost -U airflow -d ecommerce_dw -v ON_ERROR_STOP=1 -f scripts/init_db.sql
+        env:
+          PGPASSWORD: airflow
+
+      - name: Create bronze tables
+        run: psql -h localhost -U airflow -d ecommerce_dw -v ON_ERROR_STOP=1 -f scripts/init_bronze_tables.sql
+        env:
+          PGPASSWORD: airflow
+
+      - name: Generate bronze data
+        run: python scripts/generate_bronze_data.py
+        env:
+          BRONZE_OUTPUT_DIR: data/bronze
+
+      - name: Load bronze data into PostgreSQL
+        run: python scripts/load_bronze_to_postgres.py
+        env:
+          BRONZE_OUTPUT_DIR: data/bronze
+          DB_HOST: localhost
+
       - name: Run dbt debug
         working-directory: ./dbt
         run: dbt debug
         env:
           DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
           DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+          DBT_HOST: localhost
 
       - name: Run dbt parse
         working-directory: ./dbt
         run: dbt parse
-
-      - name: Run dbt run (changed models only)
-        working-directory: ./dbt
-        run: |
-          # In PR context, only run changed models
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            dbt run --select state:modified+
-          else
-            dbt run
-          fi
         env:
           DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
           DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+          DBT_HOST: localhost
 
-      - name: Run dbt test (changed models only)
+      - name: Run dbt run
         working-directory: ./dbt
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            dbt test --select state:modified+
-          else
-            dbt test
-          fi
+        run: dbt run
         env:
           DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
           DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+          DBT_HOST: localhost
+
+      - name: Run dbt test
+        working-directory: ./dbt
+        run: dbt test
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+          DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+          DBT_HOST: localhost
 
       - name: Upload dbt artifacts
         uses: actions/upload-artifact@v4

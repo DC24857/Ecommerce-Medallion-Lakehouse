@@ -18,7 +18,6 @@ ENV/
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
-dbt/profiles.yml
 
 # Airflow
 airflow/logs/

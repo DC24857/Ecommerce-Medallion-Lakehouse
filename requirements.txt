@@ -16,7 +16,6 @@ apache-airflow-providers-postgres==5.9.0
 # dbt (for local development)
 dbt-core==1.8.0
 dbt-postgres==1.8.0
-dbt-utils==1.1.1
 
 # Data quality
 dbt-expectations==0.10.2

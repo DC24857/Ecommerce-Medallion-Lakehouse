@@ -1,0 +1,16 @@
+ecommerce_dw:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'postgres') }}"
+      user: "{{ env_var('DBT_USER', 'airflow') }}"
+      password: "{{ env_var('DBT_PASSWORD', 'airflow') }}"
+      port: 5432
+      dbname: "{{ env_var('DBT_DBNAME', 'ecommerce_dw') }}"
+      schema: silver
+      threads: 4
+      keepalives_idle: 60
+      connect_timeout: 30
+      retries: 3
+      search_path: bronze,silver,gold,public
