@@ -4,11 +4,10 @@ Generates synthetic e-commerce data using Faker and stores as Parquet/JSON
 """
 
 from datetime import datetime, timedelta
+
 from airflow import DAG
-from airflow.operators.python import PythonOperator
 from airflow.operators.bash import BashOperator
 from airflow.providers.postgres.operators.postgres import PostgresOperator
-from airflow.utils.task_group import TaskGroup
 
 default_args = {
     'owner': 'data-engineering',
@@ -171,50 +170,21 @@ with DAG(
         """,
     )
 
-    # Load data into PostgreSQL (using COPY for demo)
+    # Load data into PostgreSQL using the standalone loader script.
+    # scripts/load_bronze_to_postgres.py handles the correct Parquet paths
+    # (order_items lives under orders/), dict->JSON and ndarray->list
+    # conversions, and inserts with explicit column names. Its env-var
+    # defaults match the Airflow container (BRONZE_OUTPUT_DIR=/opt/airflow/data/bronze,
+    # DB_HOST=postgres, DB_USER/PASSWORD=airflow, DB_NAME=ecommerce_dw).
     load_bronze_to_postgres = BashOperator(
         task_id='load_bronze_to_postgres',
         bash_command='''
             cd /opt/airflow && \
-            python -c "
-            import pandas as pd
-            import pyarrow.parquet as pq
-            import psycopg2
-            import os
-
-            conn = psycopg2.connect(
-                host='postgres',
-                database='ecommerce_dw',
-                user='airflow',
-                password='airflow'
-            )
-            cur = conn.cursor()
-
-            bronze_path = '/opt/airflow/data/bronze'
-            tables = ['users', 'products', 'orders', 'order_items', 'inventory']
-
-            for table in tables:
-                parquet_path = os.path.join(bronze_path, table, f'{table}.parquet')
-                if os.path.exists(parquet_path):
-                    # Read parquet
-                    df = pd.read_parquet(parquet_path)
-                    print(f'Loading {len(df)} rows to bronze.{table}...')
-
-                    # Convert to CSV in memory and COPY
-                    import io
-                    output = io.StringIO()
-                    df.to_csv(output, sep='\\t', header=False, index=False, na_rep='\\\\N')
-                    output.seek(0)
-
-                    cur.copy_from(output, f'bronze.{table}', sep='\\t', null='\\\\N')
-                    conn.commit()
-                    print(f'Loaded bronze.{table}')
-
-            cur.close()
-            conn.close()
-            print('All bronze tables loaded!')
-            "
+            python scripts/load_bronze_to_postgres.py
         ''',
+        env={
+            'PYTHONPATH': '/opt/airflow:/opt/airflow/dags'
+        },
     )
 
     # Data quality checks on bronze layer
