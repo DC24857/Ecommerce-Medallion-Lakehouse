@@ -1,0 +1,172 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  PYTHON_VERSION: "3.11"
+  DBT_VERSION: "1.8.0"
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install ruff sqlfluff pre-commit
+
+      - name: Run Ruff
+        run: ruff check scripts/ dbt/macros/
+
+      - name: Run SQLFluff
+        run: sqlfluff lint dbt/models/ --rules L001,L003,L004,L006,L010,L014,L016,L019,L027,L030,L031,L034,L036,L039,L044,L045,L047,L049,L050,L051,L053,L056,L058,L059,L061,L062,L063,L064
+
+      - name: Check formatting
+        run: |
+          ruff format --check scripts/ dbt/macros/
+          sqlfluff fix --dry-run dbt/models/
+
+  test-data-generation:
+    name: Test Data Generation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest pytest-cov
+
+      - name: Run data generation tests
+        run: pytest tests/test_data_generation.py -v --cov=scripts --cov-report=xml
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          flags: data-generation
+
+  dbt-slim-ci:
+    name: dbt Slim CI
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: airflow
+          POSTGRES_PASSWORD: airflow
+          POSTGRES_DB: ecommerce_dw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U airflow -d ecommerce_dw"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Required for dbt slim CI
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dbt
+        run: |
+          pip install dbt-core==${{ env.DBT_VERSION }} dbt-postgres==${{ env.DBT_VERSION }}
+
+      - name: Install dbt packages
+        working-directory: ./dbt
+        run: dbt deps
+
+      - name: Run dbt debug
+        working-directory: ./dbt
+        run: dbt debug
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+          DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+
+      - name: Run dbt parse
+        working-directory: ./dbt
+        run: dbt parse
+
+      - name: Run dbt run (changed models only)
+        working-directory: ./dbt
+        run: |
+          # In PR context, only run changed models
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            dbt run --select state:modified+
+          else
+            dbt run
+          fi
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+          DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+
+      - name: Run dbt test (changed models only)
+        working-directory: ./dbt
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            dbt test --select state:modified+
+          else
+            dbt test
+          fi
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+          DBT_PROJECT_DIR: ${{ github.workspace }}/dbt
+
+      - name: Upload dbt artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dbt-target
+          path: dbt/target/
+          retention-days: 7
+
+  docker-build:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build docker-compose
+        run: docker compose build --no-cache
+
+  notify:
+    name: Notify on Failure
+    needs: [lint, test-data-generation, dbt-slim-ci, docker-build]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send failure notification
+        run: |
+          echo "❌ CI Pipeline failed!"
+          echo "Check GitHub Actions for details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        # Add Slack/Email notification here
