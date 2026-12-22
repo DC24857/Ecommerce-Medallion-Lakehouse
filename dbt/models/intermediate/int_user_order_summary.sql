@@ -33,7 +33,7 @@ user_orders as (
 enriched as (
     select
         uo.*,
-        days_between(first_order_date, last_order_date) as customer_lifespan_days,
+        (last_order_date::date - first_order_date::date) as customer_lifespan_days,
         case
             when total_orders = 1 then 'One-time'
             when total_orders <= 3 then 'Occasional'

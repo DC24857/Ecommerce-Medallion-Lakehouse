@@ -75,7 +75,7 @@ final as (
         -- Timestamps
         earliest_last_counted,
         latest_last_counted,
-        days_between(latest_last_counted, current_date) as days_since_last_full_count,
+        (current_date - latest_last_counted::date) as days_since_last_full_count,
 
         -- Metadata
         current_timestamp as dbt_loaded_at,

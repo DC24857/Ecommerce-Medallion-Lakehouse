@@ -54,8 +54,8 @@ cleaned as (
             nullif(quantity_available, 0)::numeric / nullif(reorder_point, 0) * 100, 1
         ) as stock_to_reorder_ratio_pct,
 
-        days_between(last_restocked, current_date) as days_since_restock,
-        days_between(last_counted, current_date) as days_since_count,
+        (current_date - last_restocked::date) as days_since_restock,
+        (current_date - last_counted::date) as days_since_count,
 
         current_timestamp as dbt_loaded_at,
         'stg_inventory' as dbt_model
