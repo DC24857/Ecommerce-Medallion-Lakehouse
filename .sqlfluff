@@ -1,0 +1,32 @@
+[sqlfluff]
+dialect = postgres
+templater = dbt
+ignore_files = dbt/target/**, dbt/dbt_packages/**
+
+[sqlfluff:indentation]
+indented_joins = True
+
+[sqlfluff:layout:type:select_statement]
+select_clause_trailing_comma = True
+
+[sqlfluff:layout:type:insert_statement]
+insert_clause_trailing_comma = True
+
+[sqlfluff:rules]
+# Enforce consistent quoting
+quote_style = consistent
+
+# Require explicit column names (no SELECT *)
+L044 = True
+
+# Capitalize keywords
+capitalisation_policy = consistent
+
+# Trailing commas
+trailing_commas = True
+
+# Max line length
+max_line_length = 120
+
+# DDL specific
+L059 = True  # No CREATE OR REPLACE for tables
