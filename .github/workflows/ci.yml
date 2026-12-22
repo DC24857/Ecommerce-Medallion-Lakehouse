@@ -102,7 +102,7 @@ jobs:
         run: dbt deps
 
       - name: Install Python deps for data generation
-        run: pip install pandas pyarrow psycopg2-binary sqlalchemy
+        run: pip install faker pandas pyarrow psycopg2-binary sqlalchemy
 
       - name: Initialize database schemas
         run: psql -h localhost -U airflow -d ecommerce_dw -v ON_ERROR_STOP=1 -f scripts/init_db.sql

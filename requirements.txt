@@ -16,9 +16,8 @@ apache-airflow-providers-postgres==5.9.0
 # dbt (for local development)
 dbt-core==1.8.0
 dbt-postgres==1.8.0
-
-# Data quality
-dbt-expectations==0.10.2
+# NOTE: dbt packages (dbt_utils, dbt_expectations, codegen) are installed
+# with `dbt deps` from dbt/packages.yml — they are NOT PyPI packages.
 
 # Utilities
 python-dotenv>=1.0.0
