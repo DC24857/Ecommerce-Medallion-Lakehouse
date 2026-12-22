@@ -49,9 +49,11 @@ enriched as (
         oi.discount,
         oi.line_total,
         oi.discount_pct,
+        oi.effective_unit_price,
         p.product_cost,
         round(oi.line_total - (p.product_cost * oi.quantity), 2) as gross_profit,
-        round((oi.line_total - (p.product_cost * oi.quantity)) / nullif(oi.line_total, 0) * 100, 2) as gross_margin_pct
+        round((oi.line_total - (p.product_cost * oi.quantity)) / nullif(oi.line_total, 0) * 100, 2) as gross_margin_pct,
+        oi.dbt_loaded_at
     from order_items oi
         inner join orders o on oi.order_id = o.order_id
         left join products p on oi.product_id = p.product_id
