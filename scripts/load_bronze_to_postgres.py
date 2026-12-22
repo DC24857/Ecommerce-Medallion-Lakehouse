@@ -2,13 +2,12 @@
 """
 Load Bronze Parquet files into PostgreSQL.
 
-Reads the Parquet files produced by scripts/generate_bronze_data.py
-(single files or partitioned datasets) and appends them to the bronze
-tables created by scripts/init_bronze_tables.sql.
+Reads the single Parquet files produced by scripts/generate_bronze_data.py
+and appends them to the bronze tables created by scripts/init_bronze_tables.sql.
 
 Rows are inserted with explicit column names (INSERT via pandas.to_sql),
-so partitioned datasets whose columns come back in a different order
-(partition columns move to the end) still load correctly.
+so column order differences between the Parquet files and the tables
+do not matter.
 
 Environment variables:
   BRONZE_OUTPUT_DIR  Parquet root dir   (default: /opt/airflow/data/bronze)
@@ -23,6 +22,7 @@ import json
 import os
 import sys
 
+import numpy as np
 import pandas as pd
 from sqlalchemy import create_engine
 
@@ -39,16 +39,26 @@ TABLE_FILES = {
 def prepare(df: pd.DataFrame) -> pd.DataFrame:
     """Make object columns PostgreSQL-compatible.
 
-    - dict values -> JSON strings (for JSONB columns)
-    - list values -> left as-is (psycopg2 adapts them to SQL arrays)
+    - dict values (Parquet structs) -> JSON strings for JSONB columns
+    - numpy arrays (how pandas 3 materializes Parquet list columns) ->
+      Python lists, which psycopg2 adapts to SQL arrays (it cannot adapt
+      ndarray directly)
     """
     df = df.copy()
+
+    def convert(value):
+        if isinstance(value, dict):
+            return json.dumps(value)
+        if isinstance(value, np.ndarray):
+            return value.tolist()
+        return value
+
     for col in df.columns:
         if df[col].dtype != object:
             continue
         sample = df[col].dropna().head(20)
-        if sample.map(lambda v: isinstance(v, dict)).any():
-            df[col] = df[col].map(lambda v: json.dumps(v) if isinstance(v, dict) else v)
+        if sample.map(lambda v: isinstance(v, (dict, np.ndarray))).any():
+            df[col] = df[col].map(convert)
     return df
 
 
