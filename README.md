@@ -14,6 +14,8 @@ Plataforma de datos con arquitectura Medallion (Bronze → Silver → Gold) para
 
 ---
 
+> 💼 **¿Tu negocio toma decisiones a ciegas porque sus datos están dispersos?** Diseño e implemento plataformas de datos como esta —ingestión, arquitectura Medallion (Bronze → Silver → Gold), transformaciones con dbt y calidad validada— para e-commerce y PyMEs. Pipeline completo desde **$15,000 MXN** · diagnóstico de tus datos desde **$3,000 MXN** · 📧 chadviper0@gmail.com · [Portafolio](https://dc24857.github.io/)
+
 A modern data platform implementing the **Medallion Architecture** (Bronze → Silver → Gold) for e-commerce analytics, built with PostgreSQL, Apache Airflow, and dbt.
 
 ## 🏗️ Architecture Overview
