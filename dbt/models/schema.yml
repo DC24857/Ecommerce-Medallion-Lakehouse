@@ -163,8 +163,8 @@ models:
       - name: date_of_birth
         tests:
           - dbt_expectations.expect_column_values_to_be_between:
-              min_value: '1920-01-01'
-              max_value: '{{ (modules.datetime.date.today() - modules.datetime.timedelta(days=365*18)).isoformat() }}'
+              min_value: "date '1920-01-01'"
+              max_value: "date '{{ (modules.datetime.date.today() - modules.datetime.timedelta(days=365*18)).isoformat() }}'"
       - name: gender
         tests:
           - accepted_values:
