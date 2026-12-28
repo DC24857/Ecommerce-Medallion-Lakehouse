@@ -28,7 +28,7 @@ dev = [
     "pre-commit>=3.6.0",
     "sqlfluff>=3.0.0",
     "dbt-core==1.8.0",
-    "dbt-postgres==1.8.0",
+    "dbt-postgres==1.11.0",
 ]
 
 [tool.ruff]
