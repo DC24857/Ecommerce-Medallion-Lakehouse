@@ -64,7 +64,7 @@ jobs:
         run: pytest tests/test_data_generation.py -v --cov=scripts --cov-report=xml
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         continue-on-error: true  # best-effort upload; must not fail the pipeline
         with:
           files: ./coverage.xml
