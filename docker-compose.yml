@@ -103,7 +103,11 @@ services:
       - ecommerce-network
 
   dbt:
-    image: ghcr.io/dbt-labs/dbt-postgres:1.8.0
+    # NOTE: there is no `1.8.0` image on ghcr.io/dbt-labs/dbt-postgres (only
+    # 1.8.1, 1.8.2 and the floating 1.8.latest), so pin to 1.8.latest to keep
+    # `docker compose up` working. The PyPI dbt-core/dbt-postgres 1.8.0 pin in
+    # requirements.txt is unaffected (that version exists on PyPI).
+    image: ghcr.io/dbt-labs/dbt-postgres:1.8.latest
     container_name: dbt
     environment:
       DBT_PROFILES_DIR: /opt/dbt
